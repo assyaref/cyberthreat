@@ -577,6 +577,28 @@ impl Sim {
         )
     }
 
+    pub fn recommendations_json(&mut self) -> String {
+        let now_s = self.tick as f64 * 0.1;
+        let active_recent = self.active_times.iter().filter(|t| **t >= now_s - 12.0).count();
+        let breaches_recent = self.breach_times.iter().filter(|t| **t >= now_s - 60.0).count();
+        let (defcon, threat) = if active_recent >= 10 {
+            (1, "CRITICAL")
+        } else if active_recent >= 6 {
+            (2, "SEVERE")
+        } else if active_recent >= 3 {
+            (3, "ELEVATED")
+        } else if active_recent >= 1 {
+            (4, "GUARDED")
+        } else {
+            (5, "NORMAL")
+        };
+        let mut vectors: Vec<(&str, u64, &str)> = VECTORS.iter().zip(self.vector_counts.iter()).map(|(v, c)| (v.name, *c, v.mitre)).collect();
+        vectors.sort_by(|a, b| b.1.cmp(&a.1));
+        let mut sectors: Vec<(&str, u64)> = SECTORS.iter().zip(self.sector_counts.iter()).map(|(s, c)| (s.name, *c)).collect();
+        sectors.sort_by(|a, b| b.1.cmp(&a.1));
+        crate::advice::for_posture(threat, defcon, &vectors, &sectors, active_recent, breaches_recent).to_string()
+    }
+
     pub fn stats_message(&mut self) -> String {
         format!("{{\"type\":\"stats\",\"stats\":{{{}}}}}", self.stats_body())
     }

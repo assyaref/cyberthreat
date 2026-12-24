@@ -8,6 +8,7 @@ Aplikasi pemantauan serangan cyber global real-time dengan tampilan 3D ala comma
 - **Frontend**: WebGL 3D (Three.js) - globe interaktif, lintasan serangan animasi, HUD klasifikasi.
 - **Data**: mode SIMULATION (simulasi internal) atau LIVE FEED (data nyata: Feodo Tracker / AbuseIPDB), 46 negara, 12 vektor serangan, 10 sektor industri.
 - **TRACE / IOC Lookup**: cek IP, domain, atau URL langsung dari UI - hasil + lokasi dipetakan ke globe.
+- **Rekomendasi Mitigasi**: panel `MITIGATION ADVISORY` + modal playbook berisi rekomendasi prioritas (CRITICAL/HIGH/MEDIUM) dari postur, vektor serangan, dan sektor target; setiap hasil TRACE juga menyertakan rekomendasi tindak lanjut.
 
 ## Menjalankan
 
@@ -72,7 +73,8 @@ Deep-link untuk pengujian: `#source` membuka modal, `#trace=50.16.16.211` menjal
 | `GET /api/config` | Konfigurasi sumber data + daftar provider & negara target |
 | `POST /api/config` | Ubah konfigurasi (`mode`, `provider`, `apiKey`, `abuseKey`, `pollSecs`, `target`, `rate`) |
 | `POST /api/test` | Test koneksi provider (`{ "provider": "feodo" \| "abuseipdb", "apiKey"?: "..." }`) |
-| `POST /api/lookup` | Cek IP / domain / URL (`{ "input": "..." }`) |
+| `GET /api/recommendations` | Rekomendasi mitigasi prioritas dari postur & serangan terkini |
+| `POST /api/lookup` | Cek IP / domain / URL (`{ "input": "..." }`) - termasuk rekomendasi tindak lanjut |
 | `GET /ws` | WebSocket: pesan `hello`, `event`, `stats` |
 
 ## Struktur
@@ -84,6 +86,7 @@ src/sim.rs         # simulator + mode live + agregasi statistik
 src/config.rs      # konfigurasi sumber data (persisted ke sentinel-config.json)
 src/live.rs        # feed nyata: Feodo Tracker, AbuseIPDB
 src/lookup.rs      # TRACE: DNS, geo ipwho.is, Feodo, AbuseIPDB, ThreatFox, URLhaus
+src/advice.rs      # aturan rekomendasi mitigasi (postur, vektor, sektor, lookup)
 static/index.html  # markup HUD
 static/style.css   # tema command center
 static/app.js      # scene Three.js, arcs, UI, WebSocket client

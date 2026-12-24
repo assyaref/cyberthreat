@@ -1,3 +1,4 @@
+mod advice;
 mod config;
 mod live;
 mod lookup;
@@ -176,6 +177,21 @@ async fn api_test(State(state): State<AppState>, Json(body): Json<Value>) -> Res
     }
 }
 
+async fn api_recommendations(State(state): State<AppState>) -> Response {
+    let body = {
+        let mut sim = state.sim.lock().unwrap();
+        sim.recommendations_json()
+    };
+    (
+        [
+            (header::CONTENT_TYPE, "application/json; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        body,
+    )
+        .into_response()
+}
+
 async fn api_lookup(State(state): State<AppState>, Json(body): Json<Value>) -> Response {
     let input: String = body.get("input").and_then(|x| x.as_str()).unwrap_or("").trim().chars().take(2048).collect();
     if input.is_empty() {
@@ -254,6 +270,7 @@ async fn main() {
         .route("/api/stats", get(api_stats))
         .route("/api/config", get(api_config_get).post(api_config_post))
         .route("/api/test", post(api_test))
+        .route("/api/recommendations", get(api_recommendations))
         .route("/api/lookup", post(api_lookup))
         .route("/ws", get(ws_handler))
         .with_state(state);

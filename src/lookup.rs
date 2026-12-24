@@ -508,9 +508,16 @@ pub fn lookup(input: &str, cfg: &Config) -> Value {
         _ => Value::Null,
     };
 
+    let target = match parsed.kind {
+        Kind::Url => parsed.raw_url.clone().unwrap_or_else(|| parsed.host.clone()),
+        _ => ip.clone().unwrap_or_else(|| parsed.host.clone()),
+    };
+    let recos = crate::advice::for_lookup(parsed.kind.label(), verdict, &target, intel_checked);
+
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
 
     json!({
+        "recommendations": recos,
         "ok": true,
         "input": raw,
         "kind": parsed.kind.label(),

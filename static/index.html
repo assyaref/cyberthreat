@@ -112,6 +112,9 @@
 
     <div class="pn-head small"><span class="pn-idx">07</span> ORIGIN HOTSPOTS <span class="pn-line"></span></div>
     <div class="bars compact" id="sourceBars"></div>
+
+    <div class="pn-head small"><span class="pn-idx">08</span> MITIGATION ADVISORY <span class="pn-link" id="btnRecoAll" role="button" tabindex="0" title="Lihat semua rekomendasi">SEMUA ▸</span><span class="pn-line"></span></div>
+    <div class="reco-list" id="recoList"><div class="reco-empty">MENUNGGU DATA…</div></div>
   </div>
 </aside>
 
@@ -177,6 +180,17 @@
         <button type="button" class="mbtn primary" id="btnApply">APPLY &amp; ACTIVATE</button>
       </div>
       <div class="src-note">Saat mode LIVE, semua event di globe berasal dari feed nyata penyedia (bukan simulasi). Kredensial disimpan lokal di sentinel-config.json di folder aplikasi. Pengaturan langsung berlaku tanpa restart.<br/>SENTINEL GTG-7 // built by <b class="brand-dev">ASSYAREF.DEV</b></div>
+    </div>
+  </div>
+</div>
+
+<div id="recoModal" class="modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Mitigation recommendations">
+    <div class="modal-head"><span class="pn-idx">RCM</span> MITIGATION RECOMMENDATIONS // RESPONSE PLAYBOOK <button type="button" class="modal-x" id="recoClose" title="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="reco-posture" id="recoPosture">—</div>
+      <div class="reco-full" id="recoModalBody"></div>
+      <div class="src-note">Rekomendasi disusun otomatis dari postur pertahanan, vektor serangan terbanyak, dan sektor target yang paling sering diserang. Gunakan sebagai panduan tindak lanjut, bukan pengganti prosedur IR resmi.</div>
     </div>
   </div>
 </div>

@@ -1110,6 +1110,13 @@ function renderTrace(d) {
   if (d.org) meta.push(['NETWORK / ASN', `${d.org}${d.asn ? ' · AS' + d.asn : ''}`]);
   if (d.lat != null && d.lon != null) meta.push(['GEO COORD', `${Number(d.lat).toFixed(3)}, ${Number(d.lon).toFixed(3)}`]);
   const metaHtml = meta.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+  const recos = (d.recommendations || [])
+    .map((r) => {
+      const pri = String(r.priority || 'MEDIUM').toLowerCase();
+      return `<div class="tr-reco-row p-${pri}"><span class="tr-reco-pri">${esc(r.priority || 'MEDIUM')}</span><span class="tr-reco-txt"><b>${esc(r.title)}</b> <span>— ${esc(r.detail)}</span></span></div>`;
+    })
+    .join('');
+  const recoHtml = recos ? `<div class="tr-reco"><div class="tr-reco-head">REKOMENDASI TINDAK LANJUT</div>${recos}</div>` : '';
   const checked = new Date(((d.checkedAt || Date.now() / 1000) * 1000)).toISOString().slice(11, 19);
   const html = `
     <div class="tr-head"><span class="tr-kind">${esc(d.kind)}</span><span class="tr-target">${esc(d.input)}</span><button type="button" class="tr-close" id="trClose" title="Close">✕</button></div>
@@ -1119,6 +1126,7 @@ function renderTrace(d) {
     </div>
     ${metaHtml ? `<div class="tr-meta">${metaHtml}</div>` : ''}
     <div class="tr-src">${srcRows}</div>
+    ${recoHtml}
     <div class="tr-foot">DNS · ipwho.is (geo) · Feodo Tracker · AbuseIPDB${d.intelChecked ? '' : ' · belum ada sumber reputasi yang menjawab — tambahkan API key / Auth-Key di DATA SOURCE untuk hasil lebih lengkap'} · dicek ${checked} UTC${d.plot ? ' · lokasi dipetakan di globe' : ''}</div>`;
   showTrace(html, true);
   const c = $('trClose');
@@ -1157,6 +1165,76 @@ function plotLookup(d) {
   $('lkSev').textContent = `SEV-${sev}`;
   $('lkMain').textContent = `${String(src.city).toUpperCase()} → ${dst.city.toUpperCase()}`;
   $('lkSub').textContent = `TRACE ${d.kind} // ${d.verdict} // ${d.input.length > 46 ? d.input.slice(0, 46) + '…' : d.input}`;
+}
+
+/* =========================================================
+   MITIGATION RECOMMENDATIONS
+   ========================================================= */
+const recoState = { items: [], posture: null };
+
+async function loadRecommendations() {
+  try {
+    const r = await fetch('/api/recommendations', { cache: 'no-store' });
+    const d = await r.json();
+    recoState.items = d.items || [];
+    recoState.posture = d.posture || null;
+    renderReco();
+    if ($('recoModal').classList.contains('open')) fillRecoModal();
+  } catch (_) {}
+}
+
+function renderReco() {
+  const list = $('recoList');
+  if (!list) return;
+  const items = recoState.items || [];
+  if (!items.length) {
+    list.innerHTML = '<div class="reco-empty">MENUNGGU DATA…</div>';
+    return;
+  }
+  list.innerHTML = items
+    .slice(0, 4)
+    .map((r) => {
+      const pri = String(r.priority || 'MEDIUM').toLowerCase();
+      return `<div class="reco-row p-${pri}" title="${esc(r.detail)}"><span class="reco-pri">${esc(r.priority || 'MEDIUM')}</span><div class="reco-txt"><div class="reco-title">${esc(r.title)}</div><div class="reco-hint">${esc(r.detail)}</div></div></div>`;
+    })
+    .join('');
+}
+
+function fillRecoModal() {
+  const p = recoState.posture;
+  $('recoPosture').innerHTML = p
+    ? `POSTUR SAAT INI: <b>DEFCON ${esc(String(p.defcon))} — ${esc(String(p.threat))}</b> · ACTIVE ${esc(String(p.active))} · BREACH ${esc(String(p.breaches))} · ${recoState.items.length} rekomendasi`
+    : '—';
+  $('recoModalBody').innerHTML = (recoState.items || [])
+    .map((r) => {
+      const pri = String(r.priority || 'MEDIUM').toLowerCase();
+      const src = r.source === 'vector' ? 'VEKTOR' : r.source === 'sector' ? 'SEKTOR' : 'POSTUR';
+      const meta = [src, r.mitre || '', r.hits ? `${r.hits} hit` : ''].filter(Boolean).join(' · ');
+      return `<div class="reco-item p-${pri}"><div class="reco-item-top"><span class="reco-pri">${esc(r.priority || 'MEDIUM')}</span><span class="reco-title">${esc(r.title)}</span><span class="reco-meta">${esc(meta)}</span></div><div class="reco-detail">${esc(r.detail)}</div></div>`;
+    })
+    .join('');
+}
+
+function openRecoModal() {
+  fillRecoModal();
+  $('recoModal').classList.add('open');
+  $('recoModal').setAttribute('aria-hidden', 'false');
+}
+
+function closeRecoModal() {
+  $('recoModal').classList.remove('open');
+  $('recoModal').setAttribute('aria-hidden', 'true');
+}
+
+function bindRecoControls() {
+  $('btnRecoAll').addEventListener('click', openRecoModal);
+  $('recoClose').addEventListener('click', closeRecoModal);
+  $('recoModal').addEventListener('click', (e) => {
+    if (e.target === $('recoModal')) closeRecoModal();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('recoModal').classList.contains('open')) closeRecoModal();
+  });
 }
 
 /* =========================================================
@@ -1231,11 +1309,15 @@ async function runBoot() {
 bindControls();
 bindSourceControls();
 bindTraceControls();
+bindRecoControls();
 loadSourceConfig();
+loadRecommendations();
+setInterval(loadRecommendations, 6000);
 (function handleHash() {
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.has('source')) setTimeout(() => loadSourceConfig().then(openSourceModal), 2400);
+    if (h.has('reco')) setTimeout(() => loadRecommendations().then(openRecoModal), 2400);
     const q = h.get('trace');
     if (q) setTimeout(() => { $('traceInput').value = q; runTrace(q); }, 2600);
   } catch (_) {}
