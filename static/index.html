@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SENTINEL // GLOBAL CYBER THREAT GRID — ASSYAREF.DEV</title>
+<meta name="author" content="ASSYAREF.DEV"/>
+<link rel="stylesheet" href="/style.css"/>
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="globe"></canvas>
+<div class="fx-vignette"></div>
+<div class="fx-scan"></div>
+<div class="fx-noise"></div>
+
+<div id="lockLabel" class="lock-label" aria-hidden="true">
+  <span class="lk-dot"></span>
+  <div class="lk-body">
+    <div class="lk-top"><span class="lk-tag">TARGET LOCK</span><span class="lk-sev" id="lkSev">SEV-5</span></div>
+    <div class="lk-main" id="lkMain">—</div>
+    <div class="lk-sub" id="lkSub">—</div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".75"/>
+      <circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width=".8" opacity=".5"/>
+      <ellipse cx="32" cy="32" rx="23" ry="9" fill="none" stroke="currentColor" stroke-width=".8" opacity=".5"/>
+      <ellipse cx="32" cy="32" rx="9" ry="23" fill="none" stroke="currentColor" stroke-width=".8" opacity=".5"/>
+      <line x1="9" y1="32" x2="55" y2="32" stroke="currentColor" stroke-width=".8" opacity=".5"/>
+      <path d="M32 14 L47 40 L17 40 Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="32" cy="32" r="3.2" fill="currentColor"/>
+      <path d="M32 20v24" stroke="currentColor" stroke-width=".6" opacity=".5"/>
+    </svg>
+    <div class="brand-txt">
+      <div class="brand-name">SENTINEL</div>
+      <div class="brand-sub">CYBER THREAT COMMAND <span class="brand-dev">// ASSYAREF.DEV</span></div>
+    </div>
+  </div>
+
+  <div class="title-block">
+    <div class="title-main">GLOBAL CYBER THREAT GRID <span class="title-code">// GTG-7</span></div>
+    <div class="class-banner">TOP SECRET // SI-TK // NOFORN // HANDLE VIA SENTINEL CONTROL CHANNELS ONLY</div>
+  </div>
+
+  <div class="top-right">
+    <div class="clock">
+      <div class="clock-label">ZULU TIME</div>
+      <div class="clock-time" id="clock">--:--:--</div>
+      <div class="clock-date" id="clockDate">—</div>
+    </div>
+    <div class="link-state" id="linkState"><span class="dot"></span><span id="linkTxt">CONNECTING</span></div>
+    <button class="icon-btn" id="btnSource" title="Configure data source (simulation / live feed)">SOURCE: SIM</button>
+    <button class="icon-btn" id="btnAudio" title="Toggle audio alerts">AUDIO OFF</button>
+  </div>
+</header>
+
+<aside class="panel panel-left">
+  <div class="panel-frame">
+    <div class="pn-head"><span class="pn-idx">01</span> NATIONAL CYBERSECURITY POSTURE <span class="pn-line"></span></div>
+    <div class="posture">
+      <div class="defcon" id="defconBox">
+        <div class="defcon-num" id="defconNum">3</div>
+        <div class="defcon-txt"><div class="defcon-lbl">DEFCON</div><div class="defcon-threat" id="threatTxt">ELEVATED</div></div>
+      </div>
+      <div class="posture-meta">
+        <div><span>THEATER</span><b>GLOBAL</b></div>
+        <div><span>FEED</span><b id="feedRate">0.0 ev/s</b></div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-lbl">THREATS DETECTED</div><div class="stat-val" id="stTotal">0</div></div>
+      <div class="stat"><div class="stat-lbl">ATTACKS / MIN</div><div class="stat-val" id="stPerMin">0</div></div>
+      <div class="stat"><div class="stat-lbl">INTERCEPTED</div><div class="stat-val good" id="stBlocked">0%</div></div>
+      <div class="stat"><div class="stat-lbl">ACTIVE INCURSIONS</div><div class="stat-val danger" id="stActive">0</div></div>
+    </div>
+
+    <div class="pn-head small"><span class="pn-idx">02</span> THREAT TEMPO <span class="pn-unit">60 SEC WINDOW</span><span class="pn-line"></span></div>
+    <div class="spark-wrap">
+      <canvas id="spark" width="560" height="120"></canvas>
+      <div class="spark-meta"><span>PEAK <b id="sparkPeak">0</b></span><span>NOW <b id="sparkNow">0</b></span></div>
+    </div>
+
+    <div class="pn-head small"><span class="pn-idx">03</span> ATTACK VECTORS <span class="pn-line"></span></div>
+    <div class="bars" id="vectorBars"></div>
+
+    <div class="pn-head small"><span class="pn-idx">04</span> TARGETED SECTORS <span class="pn-line"></span></div>
+    <div class="bars" id="sectorBars"></div>
+  </div>
+</aside>
+
+<aside class="panel panel-right">
+  <div class="panel-frame">
+    <div class="pn-head"><span class="pn-idx">05</span> LIVE SIGINT STREAM <span class="pn-live"><i></i>LIVE</span><span class="pn-line"></span></div>
+    <div class="feed-filters">
+      <button class="chip active" data-sev="all">ALL</button>
+      <button class="chip" data-sev="crit">CRIT 4–5</button>
+      <button class="chip" data-sev="med">MED 3</button>
+      <button class="chip" data-sev="low">LOW 1–2</button>
+      <button class="chip chip-pause" id="btnPause">PAUSE</button>
+    </div>
+    <div class="feed" id="feed">
+      <div class="feed-empty">AWAITING INTERCEPT DATA…</div>
+    </div>
+
+    <div class="pn-head small"><span class="pn-idx">06</span> TARGET NATIONS <span class="pn-line"></span></div>
+    <div class="bars compact" id="targetBars"></div>
+
+    <div class="pn-head small"><span class="pn-idx">07</span> ORIGIN HOTSPOTS <span class="pn-line"></span></div>
+    <div class="bars compact" id="sourceBars"></div>
+  </div>
+</aside>
+
+<footer class="ticker">
+  <div class="ticker-left">
+    <span class="tk-chip">SENTINEL-01</span>
+    <span class="tk-chip">UPLINK <b id="uplinkTxt">—</b></span>
+    <span class="tk-chip">SOURCE <b id="srcTxt">SIM</b></span>
+    <span class="tk-chip tk-dev" title="Built by ASSYAREF.DEV">BY <b>ASSYAREF.DEV</b></span>
+  </div>
+  <div class="ticker-track">
+    <div class="ticker-move" id="tickerMove">INITIALIZING GLOBAL SENSOR GRID …</div>
+  </div>
+  <div class="ticker-ctrl">
+    <button class="ctl active" id="btnRotate" title="Toggle globe auto-rotate">AUTO-ROTATE</button>
+    <button class="ctl active" id="btnArcs" title="Toggle attack trajectories">TRAJECTORIES</button>
+    <button class="ctl" id="btnReset" title="Reset camera">RESET VIEW</button>
+  </div>
+</footer>
+
+<div id="traceResult" class="trace-result" aria-live="polite"></div>
+<form id="traceBar" class="trace-bar" autocomplete="off">
+  <span class="tr-tag">TRACE</span>
+  <input id="traceInput" type="text" placeholder="Masukkan IP / domain / URL untuk dicek — mis. 50.16.16.211 · example.com · https://example.com/path" spellcheck="false" autocomplete="off" maxlength="2048"/>
+  <button type="submit" class="tr-btn" id="traceBtn">ANALYZE</button>
+</form>
+
+<div id="srcModal" class="modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Data source configuration">
+    <div class="modal-head"><span class="pn-idx">SRC</span> SIGINT DATA SOURCE CONFIGURATION <button type="button" class="modal-x" id="srcClose" title="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="mfield">
+        <label>OPERATION MODE</label>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="sim">SIMULATION</button>
+          <button type="button" data-mode="live">LIVE FEED</button>
+        </div>
+        <div class="mhint" id="modeHint"></div>
+      </div>
+      <div class="mfield">
+        <label>LIVE DATA PROVIDER</label>
+        <div class="prov-list" id="provList"></div>
+      </div>
+      <div class="mfield" id="keyField">
+        <label>ABUSEIPDB API KEY <span class="lbl-hint" id="keyHint"></span></label>
+        <input type="password" id="inpKey" placeholder="tempel API key di sini" spellcheck="false" autocomplete="off"/>
+      </div>
+      <div class="mfield">
+        <label>ABUSE.CH AUTH-KEY <span class="lbl-hint">opsional — untuk TRACE ThreatFox &amp; URLhaus · auth.abuse.ch</span></label>
+        <input type="password" id="inpAbuseKey" placeholder="tempel Auth-Key abuse.ch (opsional)" spellcheck="false" autocomplete="off"/>
+      </div>
+      <div class="mrow">
+        <div class="mfield"><label>PROTECTED TARGET</label><select id="inpTarget"></select></div>
+        <div class="mfield"><label>POLL INTERVAL (DETIK)</label><input type="number" id="inpPoll" min="5" max="600" step="1"/></div>
+      </div>
+      <div class="mfield">
+        <label>EVENT RATE (LIVE) — <b id="rateVal">1.2</b> ev/s</label>
+        <input type="range" id="inpRate" min="0.3" max="3" step="0.1"/>
+      </div>
+      <div class="src-status" id="srcStatus">—</div>
+      <div class="modal-actions">
+        <button type="button" class="mbtn" id="btnTest">TEST CONNECTION</button>
+        <button type="button" class="mbtn primary" id="btnApply">APPLY &amp; ACTIVATE</button>
+      </div>
+      <div class="src-note">Saat mode LIVE, semua event di globe berasal dari feed nyata penyedia (bukan simulasi). Kredensial disimpan lokal di sentinel-config.json di folder aplikasi. Pengaturan langsung berlaku tanpa restart.<br/>SENTINEL GTG-7 // built by <b class="brand-dev">ASSYAREF.DEV</b></div>
+    </div>
+  </div>
+</div>
+
+<div id="boot" class="boot">
+  <div class="boot-inner">
+    <div class="boot-seal">◈</div>
+    <div class="boot-title">SENTINEL CORE v2.4.1</div>
+    <div class="boot-dev">BUILT BY ASSYAREF.DEV</div>
+    <div class="boot-lines" id="bootLines"></div>
+    <div class="boot-bar"><i id="bootBar"></i></div>
+  </div>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
