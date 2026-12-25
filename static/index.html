@@ -55,6 +55,7 @@
     <div class="link-state" id="linkState"><span class="dot"></span><span id="linkTxt">CONNECTING</span></div>
     <button class="icon-btn" id="btnSource" title="Configure data source (simulation / live feed)">SOURCE: SIM</button>
     <button class="icon-btn" id="btnAudio" title="Toggle audio alerts">AUDIO OFF</button>
+    <button class="icon-btn" id="btnHistory" title="History serangan berdasarkan tanggal dan target">HISTORY</button>
   </div>
 </header>
 
@@ -202,6 +203,38 @@
     <div class="boot-dev">BUILT BY ASSYAREF.DEV</div>
     <div class="boot-lines" id="bootLines"></div>
     <div class="boot-bar"><i id="bootBar"></i></div>
+  </div>
+</div>
+
+<div id="historyModal" class="modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="History serangan berdasarkan tanggal dan target">
+    <div class="modal-head"><span class="pn-idx">HST</span> HISTORY SERANGAN // TARGET & TANGGAL <button type="button" class="modal-x" id="histClose" title="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="mfield">
+        <label>TARGET NEGARA</label>
+        <select id="histTarget">
+          <option value="GLOBAL">SEMUA NEGARA</option>
+        </select>
+      </div>
+      <div class="mfield">
+        <label>TANGGAL (YYYY-MM-DD)</label>
+        <input type="date" id="histDate"/>
+      </div>
+      <div class="mfield">
+        <label>DOMAIN / IP / LINK (isi sebagian, mis. 50.16.16.211 atau example.com)</label>
+        <input type="text" id="histInput" placeholder="kosongkan untuk semua" spellcheck="false" autocomplete="off"/>
+      </div>
+      <div class="modal-actions" style="justify-content:flex-start; gap:10px;">
+        <button type="button" class="mbtn primary" id="histSearch">CARI HISTORY</button>
+        <button type="button" class="mbtn" id="histExport">EKSPOR JSON</button>
+        <button type="button" class="mbtn" id="histClear">BERSIHKAN</button>
+      </div>
+      <div class="src-status" id="histStatus">—</div>
+      <div class="hst-wrap" id="hstWrap">
+        <div class="hst-empty">BELUM ADA DATA HISTORY. Gunakan tombol CARI HISTORY setelah data intersep tersimpan.</div>
+      </div>
+      <div class="src-note">History disimpan di memori server selama aplikasi berjalan. Maksimal 5.000 event terakhir. Filter berdasarkan tanggal menggunakan waktu UTC.<br/>SENTINEL GTG-7 // built by <b class="brand-dev">ASSYAREF.DEV</b></div>
+    </div>
   </div>
 </div>
 

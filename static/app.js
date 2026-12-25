@@ -25,6 +25,7 @@ const state = {
   autoRotate: true,
   lockEvent: null,
   lockUntil: 0,
+  history: [],
 };
 
 /* =========================================================
@@ -791,6 +792,18 @@ function bindControls() {
     b.textContent = state.audio ? 'AUDIO ON' : 'AUDIO OFF';
     if (state.audio) beep(3);
   });
+
+  $('btnHistory').addEventListener('click', openHistoryModal);
+  $('histClose').addEventListener('click', closeHistoryModal);
+  $('historyModal').addEventListener('click', (e) => {
+    if (e.target === $('historyModal')) closeHistoryModal();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('historyModal').classList.contains('open')) closeHistoryModal();
+  });
+  $('histSearch').addEventListener('click', runHistorySearch);
+  $('histExport').addEventListener('click', exportHistory);
+  $('histClear').addEventListener('click', clearHistory);
 }
 
 /* =========================================================
@@ -1235,6 +1248,131 @@ function bindRecoControls() {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && $('recoModal').classList.contains('open')) closeRecoModal();
   });
+}
+
+/* =========================================================
+   HISTORY SERANGAN (Berdasarkan tanggal & target)
+   ========================================================= */
+function openHistoryModal() {
+  loadHistoryTargets();
+  $('historyModal').classList.add('open');
+  $('historyModal').setAttribute('aria-hidden', 'false');
+  $('histStatus').textContent = '—';
+  $('hstWrap').innerHTML = '<div class="hst-empty">PILIH TARGET DAN TANGGAL, LALU KLIK CARI HISTORY</div>';
+}
+
+function closeHistoryModal() {
+  $('historyModal').classList.remove('open');
+  $('historyModal').setAttribute('aria-hidden', 'true');
+}
+
+async function loadHistoryTargets() {
+  try {
+    const r = await fetch('/api/config', { cache: 'no-store' });
+    const d = await r.json();
+    const countries = d.countries || [];
+    const sel = $('histTarget');
+    sel.innerHTML = '<option value="GLOBAL">SEMUA NEGARA</option>' +
+      countries.map((c) => `<option value="${esc(c.cc)}">${esc(c.cc)} — ${esc(c.name)}</option>`).join('');
+  } catch (_) {}
+}
+
+async function runHistorySearch() {
+  const btn = $('histSearch');
+  btn.disabled = true;
+  btn.textContent = 'MENCARI…';
+  const target = $('histTarget').value === 'GLOBAL' ? '' : $('histTarget').value;
+  const date = $('histDate').value;
+  const input = $('histInput').value.trim();
+  showHistStatus('Mengambil history dari server…', null);
+  try {
+    const r = await fetch('/api/history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: target || null, date: date || null, input: input || null }),
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      showHistStatus('GAGAL: ' + (d.error || 'unknown error'), 'err');
+      return;
+    }
+    state.history = d.events || [];
+    renderHistory();
+    let info = `DITEMUKAN ${d.count} EVENT`;
+    if (date) info += ` PADA ${date}`;
+    if (target) info += ` TARGET ${target}`;
+    if (input) info += ` COCOK "${esc(input)}"`;
+    showHistStatus(info, 'ok');
+  } catch (_) {
+    showHistStatus('GAGAL: tidak dapat menghubungi server SENTINEL', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'CARI HISTORY';
+  }
+}
+
+function showHistStatus(msg, cls) {
+  const el = $('histStatus');
+  el.className = 'src-status' + (cls ? ' ' + cls : '');
+  el.textContent = msg;
+}
+
+function renderHistory() {
+  const wrap = $('hstWrap');
+  wrap.innerHTML = '';
+  if (!state.history.length) {
+    wrap.innerHTML = '<div class="hst-empty">TIDAK ADA EVENT YANG COCOK DENGAN FILTER</div>';
+    return;
+  }
+  for (const ev of state.history) {
+    const row = document.createElement('div');
+    row.className = `hst-row sev${ev.sev}`;
+    row.style.setProperty('--sev', SEV_COLORS[ev.sev] || SEV_COLORS[3]);
+    const d = new Date(ev.ts);
+    const timeStr = d.toISOString().slice(11, 19);
+    const route = `${esc(ev.source.cc)} ${esc(ev.source_city)} ▸ ${esc(ev.target.cc)} ${esc(ev.target_city)}`;
+    const ipLine = `${esc(ev.sip)} → ${esc(ev.dip)}`;
+    row.innerHTML = `
+      <div class="hst-sev">S${ev.sev}</div>
+      <div class="hst-time">${timeStr} UTC</div>
+      <div class="hst-target" title="${esc(ev.target_name)}">${esc(ev.target_city)} (${esc(ev.target_cc)})</div>
+      <div class="hst-route" title="${route}">${route}</div>
+      <div class="hst-status">${esc(ev.status)}</div>
+      <div class="hst-ip" title="${ipLine}">${ipLine}</div>
+      <div class="hst-vector">${esc(ev.vector)}</div>
+    `;
+    row.title = `${ev.mitre} // ${ev.proto}/${ev.port} // ${ipLine} // ${ev.sector} // confidence ${ev.conf}%`;
+    row.addEventListener('click', () => {
+      focusLatLon(ev.target_lat, ev.target_lon);
+      state.lockEvent = ev;
+      state.lockUntil = performance.now() / 1000 + 9;
+      $('lkSev').textContent = `SEV-${ev.sev}`;
+      $('lkMain').textContent = `${esc(ev.source_city).toUpperCase()} → ${esc(ev.target_city).toUpperCase()}`;
+      $('lkSub').textContent = `${esc(ev.vector).toUpperCase()} // ${esc(ev.sector)} // ${esc(ev.status)}`;
+    });
+    wrap.appendChild(row);
+  }
+}
+
+function exportHistory() {
+  if (!state.history.length) {
+    showHistStatus('Tidak ada data untuk diekspor', 'warn');
+    return;
+  }
+  const blob = new Blob([JSON.stringify(state.history, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sentinel-history-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showHistStatus('HISTORY DIEKSPOR KE JSON', 'ok');
+}
+
+function clearHistory() {
+  state.history = [];
+  $('hstWrap').innerHTML = '<div class="hst-empty">HISTORY DIBERSIHKAN</div>';
+  showHistStatus('HISTORY DIBERSIHKAN', null);
 }
 
 /* =========================================================

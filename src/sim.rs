@@ -1,5 +1,6 @@
 use crate::config::Config;
 use crate::live::{self, LiveIoc, LiveState};
+use serde_json;
 use std::sync::{Arc, Mutex};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
@@ -609,6 +610,7 @@ pub fn spawn(
     shared: Arc<Mutex<Sim>>,
     cfg: Arc<Mutex<Config>>,
     live_state: Arc<Mutex<LiveState>>,
+    history: Arc<crate::history::History>,
 ) {
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(std::time::Duration::from_millis(100));
@@ -701,6 +703,11 @@ pub fn spawn(
                 }
             }
             for e in events {
+                if let Ok(ev) = serde_json::from_str::<serde_json::Value>(&e) {
+                    if let Some(ev_obj) = ev.get("event") {
+                        history.push_event(ev_obj);
+                    }
+                }
                 let _ = tx.send(e);
             }
             if sim.tick % 10 == 0 {

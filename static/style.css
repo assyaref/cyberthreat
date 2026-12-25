@@ -864,3 +864,29 @@ button { font-family: var(--mono); }
   transition: all 0.2s;
 }
 .pn-link:hover { color: #9df3ff; border-bottom-color: var(--cyan); text-shadow: 0 0 8px rgba(25, 227, 255, 0.6); }
+/* ---------- HISTORY MODAL ---------- */
+.hst-wrap { display: flex; flex-direction: column; gap: 3px; max-height: 46vh; overflow-y: auto; border: 1px solid var(--line-soft); background: rgba(2, 10, 17, 0.55); padding: 6px 4px; }
+.hst-empty { font-size: 8.5px; letter-spacing: 0.18em; color: var(--muted); padding: 10px 2px; text-align: center; animation: blink 1.6s infinite; }
+.hst-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 120px 150px 70px 56px;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 7px;
+  border-bottom: 1px solid rgba(25, 227, 255, 0.06);
+  border-left: 2px solid var(--sev);
+  font-size: 8px;
+  background: rgba(2, 10, 17, 0.4);
+}
+.hst-row .hst-sev { font-size: 7px; font-weight: 800; padding: 1px 4px; letter-spacing: 0.04em; color: #031019; background: var(--sev); white-space: nowrap; }
+.hst-row .hst-time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hst-row .hst-target { font-weight: 700; color: #eafcff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hst-row .hst-route { color: var(--cyan-soft); font-size: 7.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hst-row .hst-status { font-size: 7px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; }
+.hst-row .hst-conf { color: var(--muted); font-size: 7.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hst-row .hst-ip { font-size: 7px; color: var(--cyan-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hst-row .hst-vector { font-size: 7px; color: #9fd4e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 1020px) {
+  .hst-wrap { max-height: 40vh; }
+  .hst-row { grid-template-columns: 44px 1fr 90px 110px 56px 72px 48px; font-size: 7px; }
+}

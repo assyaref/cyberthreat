@@ -1,5 +1,6 @@
 mod advice;
 mod config;
+mod history;
 mod live;
 mod lookup;
 mod sim;
@@ -33,6 +34,7 @@ struct AppState {
     sim: Arc<Mutex<sim::Sim>>,
     cfg: Arc<Mutex<config::Config>>,
     live: Arc<Mutex<live::LiveState>>,
+    history: history::History,
 }
 
 fn asset(content_type: &'static str, body: &'static [u8]) -> Response {
@@ -192,6 +194,22 @@ async fn api_recommendations(State(state): State<AppState>) -> Response {
         .into_response()
 }
 
+async fn api_history(State(state): State<AppState>, Json(body): Json<Value>) -> Response {
+    let target = body.get("target").and_then(|x| x.as_str()).map(|s| {
+        if s == "GLOBAL" || s.is_empty() { None } else { Some(s.to_string()) }
+    }).flatten();
+    let date = body.get("date").and_then(|x| x.as_str()).map(|s| {
+        if s.is_empty() { None } else { Some(s.to_string()) }
+    }).flatten();
+    let input = body.get("input").and_then(|x| x.as_str()).map(|s| {
+        if s.is_empty() { None } else { Some(s.to_string()) }
+    }).flatten();
+    let target_ref = target.as_deref();
+    let date_ref = date.as_deref();
+    let input_ref = input.as_deref();
+    json_resp(state.history.query_json(target_ref, date_ref, input_ref))
+}
+
 async fn api_lookup(State(state): State<AppState>, Json(body): Json<Value>) -> Response {
     let input: String = body.get("input").and_then(|x| x.as_str()).unwrap_or("").trim().chars().take(2048).collect();
     if input.is_empty() {
@@ -252,12 +270,13 @@ async fn main() {
     let live_state = Arc::new(Mutex::new(live::LiveState::new()));
     let (tx, _) = broadcast::channel::<String>(512);
     let sim = Arc::new(Mutex::new(sim::Sim::new()));
-    sim::spawn(tx.clone(), sim.clone(), cfg.clone(), live_state.clone());
+    let history = Arc::new(history::History::new());
+    sim::spawn(tx.clone(), sim.clone(), cfg.clone(), live_state.clone(), history.clone());
 
     let start_mode = cfg.lock().unwrap().mode.clone();
     let start_provider = cfg.lock().unwrap().provider.clone();
 
-    let state = AppState { tx, sim, cfg, live: live_state };
+    let state = AppState { tx, sim, cfg, live: live_state, history: (*history).clone() };
 
     let app = Router::new()
         .route("/", get(index))
@@ -272,6 +291,7 @@ async fn main() {
         .route("/api/test", post(api_test))
         .route("/api/recommendations", get(api_recommendations))
         .route("/api/lookup", post(api_lookup))
+        .route("/api/history", post(api_history))
         .route("/ws", get(ws_handler))
         .with_state(state);
 
